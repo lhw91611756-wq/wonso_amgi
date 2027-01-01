@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>주기율표 암기 트레이너</title>
+<style>
+:root{color-scheme:light;--bg:#f3f5fc;--card:#fff;--text:#172042;--sub:#6b7494;--line:#e3e7f3;--pri:#3f5be8;--soft:#eaedfd;--good:#dcf6e8;--goodt:#13704a;--bad:#ffe8ea;--badt:#a52b3c}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1326;--card:#1a203a;--text:#eef0fb;--sub:#9ba3c4;--line:#2c3457;--pri:#5a74f5;--soft:#262e55;--good:#153d2e;--goodt:#8be0b7;--bad:#46202a;--badt:#ffabb5}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.app{max-width:480px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom))}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:20px 0 10px}
+.sub,.note{color:var(--sub);font-size:13px;line-height:1.6}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0;padding:18px 6px;border-radius:22px;color:#fff;background:linear-gradient(135deg,#2436a8,#5573f7);text-align:center}
+.stat small{display:block;opacity:.8;font-size:12px}.stat strong{font-size:28px}
+.question{background:var(--card);border-radius:22px;padding:26px 14px;text-align:center;margin-bottom:14px}
+.question h2{font-size:46px;margin:0 0 6px}.question p{font-size:13px;color:var(--sub);line-height:1.6;margin:10px 0 0}
+button,input{font-family:inherit;color:inherit}
+button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+input{width:100%;padding:15px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:16px;text-align:center}
+.main-btn{width:100%;padding:15px;margin-top:10px;background:var(--pri);color:#fff;border:0;border-radius:14px;font-size:15px;font-weight:700}
+.main-btn:disabled{opacity:.4;cursor:default}.secondary{background:var(--soft);color:var(--text)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--card);font-size:22px;font-weight:700}
+.choice:disabled,.cell:disabled{cursor:default}
+.feedback{padding:16px;border-radius:16px;margin-top:14px;line-height:1.8}
+.feedback.good{background:var(--good);color:var(--goodt)}.feedback.bad{background:var(--bad);color:var(--badt)}
+.selection-info{background:var(--soft);padding:12px;border-radius:12px;text-align:center;font-weight:700;font-size:13px}
+.periodic{overflow-x:auto;margin:12px 0}.periodic-inner{min-width:320px}
+.group-head,.period-row{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:4px}
+.group-head div{text-align:center;font-size:11px;color:var(--sub)}
+.cell{min-width:0;height:70px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.cell .number,.cell .name{font-size:9px;opacity:.7;white-space:nowrap;letter-spacing:-.5px}.cell .symbol{font-size:18px;font-weight:700}
+.cell.selected{background:var(--pri);color:#fff;border-color:var(--pri)}
+.empty{visibility:hidden}
+.reference-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.ref-card{background:var(--card);padding:14px;border-radius:18px}
+.ref-card h3{margin:0;font-size:22px;color:var(--pri)}.ref-card p{margin:6px 0;font-size:14px}
+.ref-card .category{color:var(--sub);font-size:11px;margin-top:12px}
+.tabs{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);border-radius:22px 22px 0 0}
+.mode{border:0;background:none;padding:6px 0;border-radius:14px;font-size:11px;color:var(--sub)}
+.mode b{display:block;font-size:18px;line-height:1.4}
+.mode.active{background:var(--soft);color:var(--pri);font-weight:700}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>주기율표 암기 트레이너</h1>
+  <div class="sub">원소 좌표 · R 배율 · 원소쌍 암기</div>
+
+  <div class="stats">
+    <div class="stat"><small>정답</small><strong id="score">0</strong></div>
+    <div class="stat"><small>정답률</small><strong id="rate">—</strong></div>
+    <div class="stat"><small>연속 정답</small><strong id="streak">0</strong></div>
+  </div>
+
+  <div id="game"></div>
+
+  <div class="reference" id="reference" hidden>
+    <h2>배율 암기 참고표</h2>
+    <p class="note">R = 원자가전자 수 ÷ 전자가 들어 있는 전자껍질 수</p>
+    <div class="reference-grid">
+      <div class="ref-card">
+        <h3>1배</h3>
+        <p class="category">이주기 (2↔3주기)</p>
+        <p>Be – Al : 베알</p>
+        <p>C – S : 씨에스</p>
+      </div>
+      <div class="ref-card">
+        <h3>4배</h3>
+        <p class="category">2주기 동주기</p>
+        <p>Li – C : 릭</p>
+        <p class="category">3주기 동주기</p>
+        <p>Na – Si : 나씨</p>
+        <p class="category">이주기 (2↔3주기)</p>
+        <p>Li – S : 리쓰</p>
+      </div>
+      <div class="ref-card">
+        <h3>6배</h3>
+        <p class="category">2주기 동주기</p>
+        <p>Li – O : 리오</p>
+        <p class="category">3주기 동주기</p>
+        <p>Na – S : 나스</p>
+        <p class="category">이주기 (2↔3주기)</p>
+        <p>Na – C : 나씨</p>
+      </div>
+      <div class="ref-card">
+        <h3>9배</h3>
+        <p class="category">이주기 (2↔3주기)</p>
+        <p>Na – O : 나오</p>
+      </div>
+    </div>
+    <p class="note">원소쌍은 원자 번호가 낮은 원소부터 암기해.</p>
+  </div>
+</div>
+
+<nav class="tabs"><button class="mode active" data-mode="coord"><b>⌖</b>좌표</button><button class="mode" data-mode="ratio"><b>×</b>배율</button><button class="mode" data-mode="select"><b>⚯</b>원소쌍</button><button class="mode" data-mode="ref"><b>☰</b>참고표</button></nav>
+
+<script>
+// ========================================
+// 1. 원소 데이터
+// ========================================
+const elements=[
+  {s:"H",n:"수소",p:1,g:1,z:1,v:1},
+  {s:"He",n:"헬륨",p:1,g:18,z:2,v:2},
+  {s:"Li",n:"리튬",p:2,g:1,z:3,v:1},
+  {s:"Be",n:"베릴륨",p:2,g:2,z:4,v:2},
+  {s:"B",n:"붕소",p:2,g:13,z:5,v:3},
+  {s:"C",n:"탄소",p:2,g:14,z:6,v:4},
+  {s:"N",n:"질소",p:2,g:15,z:7,v:5},
+  {s:"O",n:"산소",p:2,g:16,z:8,v:6},
+  {s:"F",n:"플루오린",p:2,g:17,z:9,v:7},
+  {s:"Ne",n:"네온",p:2,g:18,z:10,v:8},
+  {s:"Na",n:"나트륨",p:3,g:1,z:11,v:1},
+  {s:"Mg",n:"마그네슘",p:3,g:2,z:12,v:2},
+  {s:"Al",n:"알루미늄",p:3,g:13,z:13,v:3},
+  {s:"Si",n:"규소",p:3,g:14,z:14,v:4},
+  {s:"P",n:"인",p:3,g:15,z:15,v:5},
+  {s:"S",n:"황",p:3,g:16,z:16,v:6},
+  {s:"Cl",n:"염소",p:3,g:17,z:17,v:7},
+  {s:"Ar",n:"아르곤",p:3,g:18,z:18,v:8},
+  {s:"K",n:"칼륨",p:4,g:1,z:19,v:1},
+  {s:"Ca",n:"칼슘",p:4,g:2,z:20,v:2}
+];
+
+// ========================================
+// 2. 배율 원소쌍 데이터
+// ========================================
+const pairs=[
+  {a:"Be",b:"Al",r:1,type:"different"},
+  {a:"C",b:"S",r:1,type:"different"},
+  {a:"Li",b:"C",r:4,type:"same2"},
+  {a:"Na",b:"Si",r:4,type:"same3"},
+  {a:"Li",b:"S",r:4,type:"different"},
+  {a:"Li",b:"O",r:6,type:"same2"},
+  {a:"Na",b:"S",r:6,type:"same3"},
+  {a:"Na",b:"C",r:6,type:"different"},
+  {a:"Na",b:"O",r:9,type:"different"}
+];
+const pairElements=elements.filter(e=>
+  !["H","He","K","Ca"].includes(e.s)
+);
+
+// ========================================
+// 3. 상태 관리
+// ========================================
+let mode="coord";
+let direction="forward";
+let current=null;
+let selected=[];
+let locked=false;
+let score=0,total=0,streak=0;
+let autoTimer=null;
+
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function getElement(s){
+  return elements.find(e=>e.s===s);
+}
+function updateStats(){
+  $("score").textContent=score;
+  $("rate").textContent=total?
+    Math.round(score/total*100)+"%":"—";
+  $("streak").textContent=streak;
+}
+
+// ========================================
+// 4. 모드 전환
+// ========================================
+document.querySelectorAll(".mode").forEach(btn=>{
+  btn.onclick=()=>{
+    clearTimeout(autoTimer);
+    mode=btn.dataset.mode;
+    document.querySelectorAll(".mode").forEach(b=>{
+      b.classList.toggle("active",b===btn);
+    });
+    $("reference").hidden=mode!=="ref";
+    $("game").hidden=mode==="ref";
+    window.scrollTo(0,0);
+    nextQuestion();
+  };
+});
+
+function nextQuestion(){
+  clearTimeout(autoTimer);
+  locked=false;
+  selected=[];
+  current=null;
+  render();
+}
+function render(){
+  $("game").innerHTML="";
+  if(mode==="coord")renderCoord();
+  if(mode==="ratio")renderRatio();
+  if(mode==="select")renderSelect();
+}
+
+// ========================================
+// 5. 정답 판정 및 진행
+// ========================================
+function check(ok,explanation){
+  if(locked)return;
+  locked=true;
+  total++;
+  if(ok){
+    score++;
+    streak++;
+  }else{
+    streak=0;
+  }
+  updateStats();
+
+  const box=document.createElement("div");
+  box.className="feedback "+(ok?"good":"bad");
+  box.innerHTML=
+    "<strong>"+(ok?"✓ 정답!":"✕ 오답!")+
+    "</strong><br>"+explanation;
+  $("game").appendChild(box);
+
+  // 정답은 자동 진행, 오답은 수동 진행
+  if(ok){
+    const notice=document.createElement("div");
+    notice.className="note";
+    notice.style.textAlign="center";
+    notice.style.marginTop="12px";
+    notice.textContent="잠시 후 다음 문제로 넘어가.";
+    $("game").appendChild(notice);
+    autoTimer=setTimeout(()=>{
+      nextQuestion();
+    },700);
+  }else{
+    const btn=document.createElement("button");
+    btn.className="main-btn";
+    btn.textContent="다음 문제 →";
+    btn.onclick=nextQuestion;
+    $("game").appendChild(btn);
+  }
+
+  document.querySelectorAll(".choice,.cell").forEach(b=>{
+    b.disabled=true;
+  });
+}
+
+// ========================================
+// 6. 원소 좌표
+// ========================================
+function renderCoord(){
+  current=pick(elements);
+  const q=current;
+  const box=document.createElement("div");
+  box.className="question";
+  box.innerHTML=`
+    <h2>${direction==="forward"? q.s:"("+q.p+", "+q.g%10+")"}</h2>
+    <strong>${direction==="forward"? q.n:"이 좌표에 해당하는 원소는?"}</strong>
+    <p>${direction==="forward"? "이 원소의 주기, 족은?": "원소 기호 또는 원소 이름을 입력해."}</p>`;
+  $("game").appendChild(box);
+
+  const input=document.createElement("input");
+  input.placeholder=direction==="forward"? "예: 2,6":"예: O 또는 산소";
+  $("game").appendChild(input);
+
+  const btn=document.createElement("button");
+  btn.className="main-btn";
+  btn.textContent="정답 확인";
+  btn.onclick=()=>{
+    const val=input.value.trim();
+    let ok=false;
+    if(direction==="forward"){
+      const m=val.match(/^(\d)\s*[,./\-\s]\s*(\d)$/);
+      ok=!!m&&+m[1]===q.p&&+m[2]===q.g%10;
+    }else{
+      ok=val.toLowerCase()===q.s.toLowerCase()||
+         val===q.n;
+    }
+    check(ok,direction==="forward"?
+      `정답: (${q.p}, ${q.g%10})`:
+      `정답: ${q.s} (${q.n})`);
+  };
+  $("game").appendChild(btn);
+
+  const change=document.createElement("button");
+  change.className="main-btn secondary";
+  change.textContent=direction==="forward"?
+    "원소 → 좌표":"좌표 → 원소";
+  change.onclick=()=>{
+    direction=direction==="forward"?"backward":"forward";
+    nextQuestion();
+  };
+  $("game").appendChild(change);
+}
+
+// ========================================
+// 7. 배율 객관식
+// ========================================
+function renderRatio(){
+  current=pick(pairs);
+  const box=document.createElement("div");
+  box.className="question";
+  box.innerHTML=`
+    <h2>${current.a} – ${current.b}</h2>
+    <strong>몇 배 관계일까?</strong>
+    <p>큰 R 값을 작은 R 값으로 나눈 배율을 선택해.</p>`;
+  $("game").appendChild(box);
+
+  const choices=document.createElement("div");
+  choices.className="choices";
+  [1,4,6,9].forEach(r=>{
+    const btn=document.createElement("button");
+    btn.className="choice";
+    btn.textContent=r+"배";
+    btn.onclick=()=>{
+      const a=getElement(current.a);
+      const b=getElement(current.b);
+      check(r===current.r,
+        `정답: ${current.r}배<br>
+        R(${a.s}) = ${a.v}/${a.p} = ${a.v/a.p}<br>
+        R(${b.s}) = ${b.v}/${b.p} = ${b.v/b.p}`);
+    };
+    choices.appendChild(btn);
+  });
+  $("game").appendChild(choices);
+}
+
+// ========================================
+// 8. 원소쌍 선택
+// ========================================
+function renderSelect(){
+  const conditions=[
+    {r:1,type:"different",label:"이주기 (2↔3주기)"},
+    {r:4,type:"same2",label:"2주기 동주기"},
+    {r:4,type:"same3",label:"3주기 동주기"},
+    {r:4,type:"different",label:"이주기 (2↔3주기)"},
+    {r:6,type:"same2",label:"2주기 동주기"},
+    {r:6,type:"same3",label:"3주기 동주기"},
+    {r:6,type:"different",label:"이주기 (2↔3주기)"},
+    {r:9,type:"different",label:"이주기 (2↔3주기)"}
+  ];
+  current=pick(conditions);
+  const validPairs=pairs.filter(p=>
+    p.r===current.r&&p.type===current.type
+  );
+
+  const box=document.createElement("div");
+  box.className="question";
+  box.innerHTML=`
+    <h2>${current.r}배</h2>
+    <strong>${current.label}</strong>
+    <p>조건에 맞는 원소 두 개를 선택해.<br>
+    원자 번호가 작은 원소부터 선택해야 해.</p>`;
+  $("game").appendChild(box);
+
+  const info=document.createElement("div");
+  info.className="selection-info";
+  info.textContent="첫 번째 원소: 없음 | 두 번째 원소: 없음";
+  $("game").appendChild(info);
+
+  const table=document.createElement("div");
+  table.className="periodic";
+  const inner=document.createElement("div");
+  inner.className="periodic-inner";
+
+  const groups=[1,2,13,14,15,16,17,18];
+  const head=document.createElement("div");
+  head.className="group-head";
+  groups.forEach(g=>{
+    const d=document.createElement("div");
+    d.textContent=g+"족";
+    head.appendChild(d);
+  });
+  inner.appendChild(head);
+
+  [2,3].forEach(period=>{
+    const row=document.createElement("div");
+    row.className="period-row";
+    groups.forEach(g=>{
+      const e=pairElements.find(x=>
+        x.p===period&&x.g===g
+      );
+      if(!e){
+        const empty=document.createElement("div");
+        empty.className="empty";
+        row.appendChild(empty);
+        return;
+      }
+      const btn=document.createElement("button");
+      btn.className="cell";
+      btn.dataset.symbol=e.s;
+      btn.innerHTML=`
+        <span class="number">${e.z}</span>
+        <span class="symbol">${e.s}</span>
+        <span class="name">${e.n}</span>`;
+      btn.onclick=()=>{
+        if(locked)return;
+        if(selected.length===0){
+          selected=[e.s];
+        }else if(selected.length===1){
+          if(selected[0]===e.s){
+            selected=[];
+          }else{
+            selected.push(e.s);
+          }
+        }else{
+          selected=[e.s];
+        }
+        info.textContent=
+          "첫 번째 원소: "+(selected[0]||"없음")+
+          " | 두 번째 원소: "+(selected[1]||"없음");
+        table.querySelectorAll(".cell").forEach(c=>{
+          c.classList.toggle(
+            "selected",selected.includes(c.dataset.symbol)
+          );
+        });
+        submit.disabled=selected.length!==2;
+      };
+      row.appendChild(btn);
+    });
+    inner.appendChild(row);
+  });
+  table.appendChild(inner);
+  $("game").appendChild(table);
+
+  const submit=document.createElement("button");
+  submit.className="main-btn";
+  submit.textContent="선택한 원소쌍 제출";
+  submit.disabled=true;
+  submit.onclick=()=>{
+    const ok=validPairs.some(p=>
+      selected[0]===p.a&&selected[1]===p.b
+    );
+    check(ok,
+      `정답 원소쌍: ${validPairs.map(p=>p.a+" – "+p.b).join(" 또는 ")}<br>
+      조건: ${current.r}배 · ${current.label}`);
+  };
+  $("game").appendChild(submit);
+
+  const reset=document.createElement("button");
+  reset.className="main-btn secondary";
+  reset.textContent="선택 초기화";
+  reset.onclick=()=>{
+    selected=[];
+    info.textContent="첫 번째 원소: 없음 | 두 번째 원소: 없음";
+    table.querySelectorAll(".cell").forEach(c=>{
+      c.classList.remove("selected");
+    });
+    submit.disabled=true;
+  };
+  $("game").appendChild(reset);
+}
+
+// ========================================
+// 9. 시작
+// ========================================
+updateStats();
+nextQuestion();
+</script>
+</body>
+</html>
