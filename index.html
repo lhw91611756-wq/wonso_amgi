@@ -3,7 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>주기율표 암기 트레이너</title>
+<title>원소 암기핑</title>
+
+<!-- PWA 설정 -->
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#245db4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="원소 암기핑">
+
 <style>
 :root{color-scheme:light;--bg:#f3f5fc;--card:#fff;--text:#172042;--sub:#6b7494;--line:#e3e7f3;--pri:#3f5be8;--soft:#eaedfd;--good:#dcf6e8;--goodt:#13704a;--bad:#ffe8ea;--badt:#a52b3c}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1326;--card:#1a203a;--text:#eef0fb;--sub:#9ba3c4;--line:#2c3457;--pri:#5a74f5;--soft:#262e55;--good:#153d2e;--goodt:#8be0b7;--bad:#46202a;--badt:#ffabb5}}
@@ -45,9 +53,10 @@ input{width:100%;padding:15px;border:1px solid var(--line);border-radius:14px;ba
 [hidden]{display:none!important}
 </style>
 </head>
+
 <body>
 <div class="app">
-  <h1>주기율표 암기 트레이너</h1>
+  <h1>원소 암기핑</h1>
   <div class="sub">원소 좌표 · R 배율 · 원소쌍 암기</div>
 
   <div class="stats">
@@ -96,7 +105,12 @@ input{width:100%;padding:15px;border:1px solid var(--line);border-radius:14px;ba
   </div>
 </div>
 
-<nav class="tabs"><button class="mode active" data-mode="coord"><b>⌖</b>좌표</button><button class="mode" data-mode="ratio"><b>×</b>배율</button><button class="mode" data-mode="select"><b>⚯</b>원소쌍</button><button class="mode" data-mode="ref"><b>☰</b>참고표</button></nav>
+<nav class="tabs">
+<button class="mode active" data-mode="coord"><b>⌖</b>좌표</button>
+<button class="mode" data-mode="ratio"><b>×</b>배율</button>
+<button class="mode" data-mode="select"><b>⚯</b>원소쌍</button>
+<button class="mode" data-mode="ref"><b>☰</b>참고표</button>
+</nav>
 
 <script>
 // ========================================
@@ -219,7 +233,6 @@ function check(ok,explanation){
     "</strong><br>"+explanation;
   $("game").appendChild(box);
 
-  // 정답은 자동 진행, 오답은 수동 진행
   if(ok){
     const notice=document.createElement("div");
     notice.className="note";
@@ -454,6 +467,24 @@ function renderSelect(){
 // ========================================
 updateStats();
 nextQuestion();
+
+// ========================================
+// 10. PWA 서비스 워커 등록
+// ========================================
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", {
+      scope: "./"
+    })
+    .then(registration => {
+      console.log("원소 암기핑 서비스 워커 등록 성공");
+      console.log("Scope:", registration.scope);
+    })
+    .catch(error => {
+      console.error("서비스 워커 등록 실패:", error);
+    });
+  });
+}
 </script>
 </body>
 </html>
